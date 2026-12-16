@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
-import { getDb, hasDatabase } from "./db";
+import { ensureSchema, getDb, hasDatabase } from "./db";
 import { alerts, auditLogs, expenses, organizations, products, saleItems, sales, shops } from "@/db/schema";
 import { estimatedProfitCents, saleTotals } from "./calc";
 import type { DashboardState, Product } from "./types";
@@ -100,6 +100,7 @@ export async function getState(): Promise<DashboardState> {
     const d = demoState();
     return { mode: "demo", ...d, kpis: kpisFrom(d, gCogs.demoCogs ?? 1210) };
   }
+  await ensureSchema();
   const db = getDb();
   const org = await ensureOrganization(db);
   const [shopRows, productRows, saleRows, expenseRows, alertRows, auditRows] = await Promise.all([
@@ -148,6 +149,7 @@ export async function createProduct(input: NewProduct): Promise<void> {
     d.audit.unshift({ id: uid(), action: "PRODUCT_CREATED", detail: `Produit « ${input.name} » ajouté (démo).`, createdAt: now() });
     return;
   }
+  await ensureSchema();
   const db = getDb();
   await db.transaction(async (tx) => {
     const org = await ensureOrganization(tx);
@@ -188,6 +190,7 @@ export async function createSale(input: NewSale): Promise<{ totalCents: number }
     d.audit.unshift({ id: uid(), action: "SALE_CREATED", detail: `Vente de ${(totals.totalCents / 100).toFixed(2)} $ enregistrée (démo).`, createdAt: now() });
     return { totalCents: totals.totalCents };
   }
+  await ensureSchema();
   const db = getDb();
   return db.transaction(async (tx) => {
     const org = await ensureOrganization(tx);
@@ -240,6 +243,7 @@ export async function createExpense(input: NewExpense): Promise<void> {
     d.audit.unshift({ id: uid(), action: "EXPENSE_CREATED", detail: `Dépense « ${input.label} » enregistrée (démo).`, createdAt: now() });
     return;
   }
+  await ensureSchema();
   const db = getDb();
   await db.transaction(async (tx) => {
     const org = await ensureOrganization(tx);
