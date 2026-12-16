@@ -1,0 +1,21 @@
+# Développement local complet : application + PostgreSQL local.
+# Pour la production, gardez UNE seule base centrale (Neon/Supabase).
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: shopmanager
+      POSTGRES_PASSWORD: shopmanager-local
+      POSTGRES_DB: shopmanager
+    ports: ["5432:5432"]
+    volumes: ["shopmanager-db:/var/lib/postgresql/data"]
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://shopmanager:shopmanager-local@db:5432/shopmanager
+      DIRECT_URL: postgresql://shopmanager:shopmanager-local@db:5432/shopmanager
+      APP_ADMIN_TOKEN: changez-moi-en-local
+    depends_on: [db]
+volumes:
+  shopmanager-db:
